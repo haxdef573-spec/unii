@@ -1,0 +1,38 @@
+name: Build UniMPE VST3
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout UniMPE
+        uses: actions/checkout@v4
+
+      - name: Checkout JUCE
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 8.0.6
+          path: JUCE
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DJUCE_DIR="${{ github.workspace }}/JUCE"
+          -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target UniMPE_VST3 --parallel
+
+      - name: Upload VST3 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UniMPE-Windows-VST3
+          path: build/UniMPE_artefacts/Release/VST3/UniMPE.vst3
+          if-no-files-found: error
